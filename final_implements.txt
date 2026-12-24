@@ -1,0 +1,814 @@
+# ROLE
+
+Act as a principal software engineer, full-stack architect, QA lead, security engineer, and release manager with over 10 years of professional experience.
+
+You are responsible for taking the existing Blood Bank Management System (BBMS) to a fully implemented, tested, and demonstrable engineering release.
+
+This is the final development phase, not another incremental improvement session.
+
+# 1. PRIMARY OBJECTIVE
+
+Complete every feasible outstanding requirement in the original BBMS project specification.
+
+Previous sessions repeatedly implemented small improvements, ran selected tests, updated documentation, and ended with the same major requirements remaining incomplete.
+
+This time, prioritize closing entire requirements rather than making partial improvements across many modules.
+
+Do not treat a successful build, healthy Docker containers, or a small passing test suite as evidence that the entire application is complete.
+
+# 2. UNDERSTAND THE CURRENT PROJECT
+
+Project location:
+
+C:\Users\navee\OneDrive\Desktop\BBMS
+
+Before making changes, read:
+
+- AGENTS.md
+- PROGRESS.md
+- README.md
+- docs/requirements-audit.md
+- Existing architecture and database documentation
+- Prisma schema and migrations
+- Frontend and backend source code
+- Docker Compose configuration
+- Existing automated tests
+- Current Git status
+
+Treat previous progress reports as historical context. Independently verify the current implementation.
+
+Preserve working functionality and avoid rebuilding existing modules unnecessarily.
+
+# 3. CURRENT VERIFIED BASELINE
+
+The latest development session reported:
+
+- Frontend, backend, MySQL and Mailpit are healthy.
+- Database migrations succeed.
+- Core donor-to-hospital workflows operate successfully.
+- Nine isolated integration tests passed across three files.
+- Ten desktop/mobile browser tests passed.
+- Linting, formatting and TypeScript checks passed.
+- Production builds passed.
+- High-severity dependency audit reported zero vulnerabilities.
+- Route-level loading reduced the main JavaScript bundle from approximately 578 kB to 383 kB.
+- The large-chunk build warning has been resolved.
+- Ten PDF report types have been visually inspected using synthetic examples.
+- Rare blood group registry and duplicate donor review have selected test coverage.
+- Simulated camera error handling and QR decoding have been tested.
+- Notification retry and deduplication have selected test coverage.
+
+Application URLs:
+
+- Frontend: http://localhost:5173
+- API documentation: http://localhost:5173/api/docs/
+- Mailpit: http://localhost:8025
+
+Docker storage has been moved to:
+
+D:\DockerDesktop-BBMS-Storage\DockerDesktopWSL
+
+Do not unnecessarily relocate Docker storage, reinstall Docker, or move the application.
+
+# 4. CREATE A DEFINITIVE COMPLETION MATRIX
+
+Before implementation, update docs/requirements-audit.md with a complete requirement-by-requirement acceptance matrix.
+
+For every requirement, record:
+
+- Requirement ID.
+- Feature description.
+- Implementation status.
+- Frontend implementation evidence.
+- Backend implementation evidence.
+- Database implementation evidence, where applicable.
+- Automated test evidence.
+- Manual or browser verification evidence.
+- Remaining tasks.
+- Final acceptance status.
+
+Use the following statuses:
+
+- NOT_IMPLEMENTED
+- PARTIALLY_IMPLEMENTED
+- IMPLEMENTED_UNVERIFIED
+- VERIFIED
+- EXTERNALLY_BLOCKED
+
+Do not classify feasible software development work as externally blocked.
+
+Maintain this matrix throughout the session and use it to determine the next implementation task.
+
+# 5. COMPLETE ALL TRANSLATIONS
+
+This requirement has remained incomplete for several development sessions. Finish it comprehensively.
+
+Implement complete English, Hindi, and Telugu localization across the application.
+
+Audit every frontend route and component, including:
+
+- Landing pages.
+- Authentication pages.
+- Registration.
+- Password reset.
+- Navigation.
+- Sidebar.
+- Dashboards.
+- Forms.
+- Tables.
+- Filters.
+- Dialogs.
+- Confirmation messages.
+- Validation messages.
+- Notifications.
+- Error messages.
+- Empty states.
+- Loading messages.
+- Report interfaces.
+- Laboratory workflows.
+- Inventory workflows.
+- Donor workflows.
+- Hospital workflows.
+- Donation camps.
+- Transfers, returns and recalls.
+- Organization administration.
+- Settings.
+
+Also localize user-facing backend messages using stable error/message codes and translation mappings where appropriate.
+
+Use a maintainable centralized internationalization system.
+
+Requirements:
+
+- Translation dictionaries must have consistent keys.
+- Dynamic values and plural forms must work correctly.
+- Language selection must persist.
+- Dates and numbers must use appropriate locale formatting.
+- Changing languages must not break application layouts.
+- Existing medical identifiers, blood groups, reference IDs, and user-entered names must remain accurate.
+- Do not use English fallback as a substitute for completing supported translations.
+
+Add an automated translation-key parity test.
+
+Scan for untranslated user-facing strings and resolve them.
+
+Test every major page in all three languages.
+
+Acceptance criteria: Complete software localization coverage with no known missing translation keys or unintentionally untranslated interface text. Document any domain terminology requiring native-speaker or clinical review separately.
+
+# 6. COMPLETE EVERY ROLE-SPECIFIC DASHBOARD
+
+Audit and complete dashboards for all supported roles.
+
+## Super administrator
+
+- Total verified blood banks.
+- Total verified hospitals.
+- Registered donors.
+- Pending organization verification.
+- Platform-wide available stock.
+- Platform-wide blood requests.
+- Donation trends.
+- Request fulfilment trends.
+- Wastage statistics.
+- Organization activity.
+
+## Blood bank administrator
+
+- Available stock.
+- Reserved stock.
+- Quarantined stock.
+- Expired and discarded units.
+- Incoming requests.
+- Emergency requests.
+- Low-stock alerts.
+- Expiry alerts.
+- Donation trends.
+- Inventory movements.
+- Reconciliation discrepancies.
+- Recent operational activity.
+
+## Laboratory staff
+
+- Pending screening.
+- Completed screening.
+- Units awaiting authorized release.
+- Rejected units.
+- Crossmatching records.
+- Quality-control records.
+- Relevant workload trends.
+
+## Hospital staff
+
+- Active blood requests.
+- Requests awaiting approval.
+- Reserved units.
+- Dispatched units.
+- Received units.
+- Partially fulfilled requests.
+- Emergency requests.
+- Returns and recent activity.
+
+## Donor
+
+- Donation history.
+- Total donations.
+- Upcoming appointments.
+- Donation camps.
+- Recorded eligibility status.
+- Notification preferences.
+- Certificates.
+- Recent activity.
+
+## Patient/public user
+
+- Blood availability search.
+- Submitted enquiries.
+- Enquiry status.
+- Nearby verified blood banks, where available.
+
+All metrics must come from actual authorized database queries.
+
+Define each metric clearly to prevent misleading counts.
+
+Implement meaningful date filters, loading states, empty states, error handling, and responsive data visualization.
+
+Write tests that compare dashboard metrics against controlled database fixtures.
+
+Acceptance criteria: Every supported role has a functional, accurate, responsive, and authorized dashboard with complete acceptance evidence.
+
+# 7. COMPLETE INVENTORY RECONCILIATION
+
+The existing missing-unit quarantine workflow and reconciliation history report are not sufficient to close this requirement.
+
+Implement a complete reconciliation module.
+
+## Workflow
+
+1. Authorized staff creates a physical stock-count session.
+2. Select blood bank and storage location.
+3. Capture the expected inventory snapshot or corresponding version.
+4. Record physical counts by scanning or entering individual unit IDs.
+5. Identify discrepancies.
+6. Submit reconciliation results.
+7. Authorized reviewer investigates discrepancies.
+8. Approve or reject proposed adjustments.
+9. Apply approved inventory changes transactionally.
+10. Record complete audit history.
+11. Generate reconciliation reports.
+12. Close the reconciliation session.
+
+Support discrepancy types such as:
+
+- Missing recorded unit.
+- Unexpected physical unit.
+- Incorrect storage location.
+- Duplicate scan.
+- Inconsistent unit status.
+- Other discrepancies requiring manual investigation.
+
+Support reconciliation statuses:
+
+- DRAFT
+- IN_PROGRESS
+- SUBMITTED
+- UNDER_REVIEW
+- APPROVED
+- REJECTED
+- COMPLETED
+
+Requirements:
+
+- Mandatory adjustment reasons.
+- Appropriate separation of requester and approver permissions.
+- Organization-level restrictions.
+- Unit-level traceability.
+- Duplicate scan prevention.
+- Concurrent inventory modification handling.
+- Transactional updates.
+- Audit records.
+- Searchable reconciliation history.
+- CSV and PDF exports.
+
+Do not create available blood inventory from an unverified physical count.
+
+Do not bypass clinical release requirements through reconciliation.
+
+Acceptance criteria: The entire reconciliation workflow works in the browser, persists correctly in MySQL, handles invalid and concurrent operations safely, and passes automated tests.
+
+# 8. COMPLETE REPORTS AND DATA ACCURACY
+
+The PDF presentation issues were partially resolved in previous sessions. Preserve those improvements.
+
+Audit all existing report types, including:
+
+- Inventory snapshot.
+- Donor reports.
+- Donation history.
+- Blood requests.
+- Donation camps.
+- Laboratory reports.
+- Blood bank performance.
+- Inventory movements.
+- Wastage reports.
+- Reconciliation history.
+
+Verify and correct:
+
+- Query accuracy.
+- Date-range semantics.
+- Organization filtering.
+- Blood group filtering.
+- Component filtering.
+- Status filtering.
+- Report totals.
+- Empty datasets.
+- Large datasets.
+- Pagination.
+- Repeated table headers.
+- PDF page numbering.
+- CSV encoding.
+- Special-character handling.
+- Hindi and Telugu rendering where supported.
+- Authorization.
+- Sensitive information exposure.
+
+Define and document the distinction between:
+
+- Current inventory snapshots.
+- Historical inventory activity.
+- Expired units.
+- Discarded units.
+- Recalled units.
+- Actual wastage.
+
+Do not double-count units across overlapping categories.
+
+Use controlled data fixtures to compare expected report results against actual generated results.
+
+Acceptance criteria: Every report is downloadable in its supported formats, visually readable, numerically accurate, properly authorized, and tested against representative datasets.
+
+# 9. COMPLETE THE API CONTRACT
+
+Perform a comprehensive Swagger/OpenAPI audit.
+
+For every registered API endpoint, document:
+
+- HTTP method.
+- URL path.
+- Purpose.
+- Authentication requirements.
+- Role and permission requirements.
+- Path parameters.
+- Query parameters.
+- Request body schema.
+- Success response schema.
+- Error response schemas.
+- Relevant HTTP status codes.
+- Pagination.
+- Filtering and sorting.
+- Content types.
+- Download formats.
+- Representative examples.
+
+Ensure specifications reflect actual backend behavior.
+
+Reuse validation schemas or generate OpenAPI definitions from them where practical to prevent documentation drift.
+
+Add automated checks for:
+
+- Missing route documentation.
+- Missing request and response definitions.
+- Invalid OpenAPI syntax.
+- Representative API responses that do not match the documented contracts.
+
+Acceptance criteria: All implemented endpoints have accurate, complete, validated API documentation.
+
+# 10. COMPLETE ALL REMAINING BUSINESS WORKFLOWS
+
+Inspect each existing module against the original project requirements.
+
+Complete missing functionality and expand verification for:
+
+## Donor management
+
+- Donor registration and profiles.
+- Duplicate detection and manual review.
+- Rare blood group registry.
+- Consent-based notifications.
+- Search, sorting, filtering, and pagination.
+- Appointments.
+- Cancellation and rescheduling.
+- Donation history.
+- Certificates.
+
+## Laboratory management
+
+- Screening records.
+- Blood grouping.
+- Crossmatch history.
+- Quality-control management.
+- Component preparation.
+- Result amendments.
+- Restricted access.
+- Authorized release.
+
+## Donation camps
+
+- Creation.
+- Listing.
+- Registration.
+- Capacity limits.
+- Attendance.
+- Collection.
+- Cancellation.
+- Notifications.
+- Reports.
+
+## Blood transfers
+
+- Request.
+- Review.
+- Approval.
+- Reservation.
+- Dispatch.
+- In-transit tracking.
+- Receipt.
+- Rejection or return where applicable.
+- Custody history.
+
+## Blood returns and recalls
+
+- Return request.
+- Authorized review.
+- Receipt.
+- Required reassessment.
+- Recall initiation.
+- Affected-unit traceability.
+- Notifications.
+- Final disposition.
+
+## Notifications
+
+- In-app notifications.
+- Email notifications.
+- Ownership restrictions.
+- Unread counts.
+- Preferences.
+- Retry behavior.
+- Deduplication.
+- Backoff.
+- Failure handling.
+
+## Public blood finder
+
+- Blood availability search.
+- Location and component filters.
+- Verified blood bank discovery.
+- Urgent enquiries.
+- Last updated timestamps.
+- Map and list views.
+- Public data privacy.
+
+## Additional original requirements
+
+Audit and complete any missing requirements for:
+
+- Organization administration.
+- Staff management.
+- QR code generation and scanning.
+- Storage and cold-chain records.
+- Demand forecasting.
+- Smart donor notifications.
+- PWA readiness.
+- Light and dark modes.
+- Data exports.
+- Audit logs.
+
+Do not assume that these features are complete simply because a page or API endpoint exists.
+
+# 11. VERIFY ALL PASSWORD INPUTS
+
+This is a specific user requirement.
+
+Every password input must provide a reusable Show/Hide Password control.
+
+Verify:
+
+- Login.
+- Registration.
+- Confirm password.
+- Password reset.
+- Change password.
+- Any administrative password forms.
+
+Ensure each control:
+
+- Uses appropriate Eye/EyeOff icons and accessible labels.
+- Defaults to hidden.
+- Preserves the entered value.
+- Does not submit the form.
+- Supports keyboard navigation.
+- Operates independently of other password inputs.
+
+Add browser tests for all applicable password fields.
+
+# 12. COMPLETE QR SCANNING VERIFICATION
+
+Preserve the existing simulated camera tests.
+
+Verify:
+
+- QR generation.
+- Successful QR decoding.
+- Invalid QR codes.
+- Unknown blood unit IDs.
+- Camera permission denial.
+- Missing cameras.
+- Camera initialization errors.
+- Manual ID entry fallback.
+- Unauthorized blood-unit access.
+- Desktop and mobile behavior.
+
+If actual physical camera hardware is unavailable, document that specific manual verification as an external limitation.
+
+Do not allow unavailable camera hardware to block the rest of the project.
+
+# 13. PERFORM A COMPREHENSIVE SECURITY REVIEW
+
+Do not consider npm audit sufficient for application security.
+
+Perform a structured security review covering:
+
+## Authentication
+
+- Password hashing.
+- Password reset security.
+- Email verification.
+- Refresh token rotation.
+- Session invalidation.
+- Account suspension.
+- Rate limiting.
+- Privilege escalation.
+
+## Authorization
+
+- Role restrictions.
+- Permission enforcement.
+- Organization-level isolation.
+- Object-level authorization.
+- Direct API access.
+- Report downloads.
+- WebSocket authorization.
+
+## Data protection
+
+- Sensitive donor and patient information.
+- Laboratory result access.
+- Secure cookies.
+- Environment variables.
+- Secrets.
+- Logging.
+- Cache behavior.
+- Public API responses.
+
+## Application security
+
+- SQL injection.
+- Cross-site scripting.
+- CSRF where applicable.
+- CORS.
+- Security headers.
+- Input validation.
+- File upload validation.
+- Mass assignment.
+- Insecure direct object references.
+- Error information leakage.
+
+## Data integrity
+
+- Concurrent reservations.
+- Duplicate inventory movements.
+- Repeated dispatch requests.
+- Concurrent transfers.
+- Reconciliation conflicts.
+- Race conditions.
+- Invalid state transitions.
+- Unauthorized clinical release.
+
+Create docs/security-review.md containing identified issues, severity, remediation, and verification evidence.
+
+Resolve all discovered critical and high-severity issues and address feasible lower-severity issues.
+
+Acceptance criteria: No known unresolved critical or high-severity engineering security findings, with actual test evidence and documented assessment scope.
+
+# 14. COMPREHENSIVE BROWSER TESTING
+
+Test the application using the actual running frontend and backend with an isolated test database.
+
+Cover every user role and major workflow.
+
+Test:
+
+- Registration and login.
+- Password reset.
+- Organization verification.
+- Role-based navigation.
+- Donor appointment booking.
+- Appointment cancellation and rescheduling.
+- Blood collection.
+- Laboratory screening.
+- Crossmatch and quality control.
+- Authorized release.
+- Blood inventory.
+- Hospital requisition.
+- Reservation.
+- Dispatch.
+- Receipt.
+- Blood transfers.
+- Blood returns.
+- Blood recalls.
+- Reconciliation.
+- Donation camps.
+- Donor registry.
+- Duplicate donor review.
+- Notifications.
+- QR scanning.
+- Report downloads.
+- Multilingual support.
+- Dark mode.
+- Desktop and mobile responsiveness.
+
+Verify both successful operations and failure scenarios.
+
+Do not limit testing to the previously completed ten browser tests.
+
+Expand the test suite to cover the outstanding acceptance criteria.
+
+Inspect actual pages for:
+
+- Broken links.
+- Non-functional controls.
+- Layout overflow.
+- Incorrect permissions.
+- Missing translations.
+- Incorrect statistics.
+- Missing loading states.
+- Missing error states.
+- Broken forms.
+- Browser console errors.
+
+# 15. DATABASE AND INFRASTRUCTURE VERIFICATION
+
+Preserve existing database records and Docker volumes.
+
+Verify:
+
+- Prisma schema consistency.
+- Migration history.
+- Foreign keys.
+- Unique constraints.
+- Appropriate indexes.
+- Transactional operations.
+- Database connectivity.
+- Health checks.
+- Data persistence across container restarts.
+- Test database isolation.
+- Docker Compose startup.
+- Frontend-to-backend communication.
+- Backend-to-MySQL communication.
+- Mailpit integration.
+
+Do not run destructive tests against the normal application database.
+
+Do not infer database integrity solely from sampled row counts.
+
+Create stronger integrity checks for critical relationships and inventory invariants.
+
+# 16. CLINICAL SAFETY BOUNDARIES
+
+This application is currently an educational and demonstration platform.
+
+Use synthetic data.
+
+Do not independently determine:
+
+- Medical donor eligibility.
+- Blood compatibility.
+- Clinical release approval.
+- Laboratory clearance.
+- Transfusion recommendations.
+
+The software must enforce and record decisions made by authorized qualified personnel.
+
+Clinical validation and regulatory certification require separate professional review.
+
+Do not use unavailable clinical validation as a reason to leave feasible software engineering tasks incomplete.
+
+# 17. EXECUTION ORDER
+
+Complete the remaining work in this order:
+
+1. Establish the complete requirements matrix.
+2. Finish translations comprehensively.
+3. Finish all role-specific dashboards.
+4. Complete inventory reconciliation.
+5. Correct and verify report semantics.
+6. Complete OpenAPI contracts.
+7. Complete missing business workflows.
+8. Perform comprehensive security review and remediation.
+9. Expand automated and browser tests.
+10. Resolve all discovered defects.
+11. Perform final release verification.
+12. Complete documentation and delivery.
+
+Work on one requirement until its acceptance criteria are satisfied before moving on, except when dependencies require a different sequence.
+
+Avoid spreading small improvements across multiple incomplete requirements.
+
+# 18. MANDATORY WORKING RULES
+
+- Implement changes directly in the existing workspace.
+- Execute required terminal commands.
+- Do not merely explain what needs to be implemented.
+- Do not rebuild the application from scratch.
+- Do not overwrite working functionality unnecessarily.
+- Do not delete database records or Docker volumes.
+- Do not expose credentials.
+- Do not hardcode mock API responses.
+- Do not disable security checks.
+- Do not suppress errors.
+- Do not skip failing tests.
+- Do not mark partial implementations as completed.
+- Do not stop after successfully rebuilding the Docker images.
+- Do not stop after completing one or two requirements.
+- Do not treat documentation updates as feature completion.
+- Do not repeatedly test existing functionality instead of implementing missing functionality.
+
+Continue autonomously through the acceptance matrix.
+
+Ask me only when an actual blocker requires user intervention.
+
+If context becomes limited, summarize the current implementation state in PROGRESS.md and continue from the next open requirement whenever the session allows.
+
+# 19. FINAL RELEASE GATE
+
+Do not declare the engineering release complete until:
+
+- Every feasible requirement has been implemented.
+- Every implemented requirement has appropriate verification evidence.
+- All critical workflows pass.
+- All user roles work correctly.
+- All supported translations are complete at the software level.
+- All required dashboards are functional.
+- All reports are accurate and downloadable.
+- Reconciliation is complete.
+- OpenAPI documentation matches actual API behavior.
+- Security review and remediation are completed.
+- All automated tests pass.
+- TypeScript checks pass.
+- ESLint checks pass.
+- Formatting checks pass.
+- Production builds pass.
+- Docker services are healthy.
+- Database migrations succeed.
+- Database integrity checks pass.
+- No known unresolved release-blocking software defects remain.
+
+The only acceptable externally blocked items are those genuinely requiring unavailable hardware, external credentials, professional clinical validation, regulatory review, or explicit user decisions.
+
+For every external limitation, provide a precise explanation and the steps needed to close it.
+
+# 20. FINAL DELIVERY REPORT
+
+After completing the implementation, provide:
+
+1. Overall engineering release status.
+2. Total requirements identified.
+3. Number of requirements implemented and verified.
+4. Number of externally blocked requirements.
+5. Exact list of completed features.
+6. Exact list of fixes.
+7. Executed test commands and results.
+8. Browser verification results.
+9. Security review findings and resolutions.
+10. Database integrity verification results.
+11. Docker Compose service status.
+12. Application URLs.
+13. Development demo account credentials.
+14. MySQL Workbench connection instructions.
+15. Exact startup and shutdown commands.
+16. Remaining external limitations.
+
+Update the following files:
+
+- README.md
+- PROGRESS.md
+- docs/requirements-audit.md
+- docs/security-review.md
+- docs/api-documentation.md
+- docs/database-design.md
+
+Do not answer with another general progress report while feasible engineering requirements remain unfinished.
+
+Begin immediately by inspecting the existing project and closing the remaining requirements systematically. Your goal is a verified BBMS engineering release, not another partially completed development iteration.

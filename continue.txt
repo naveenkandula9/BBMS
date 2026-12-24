@@ -1,0 +1,626 @@
+# 1. Role and context
+
+Act as a senior full-stack software engineer and software architect with over 10 years of professional experience.
+
+You are taking over an existing Blood Bank Management System (BBMS) project that was previously developed using GPT-6.2 Sol. I have switched to GPT-6.1 Terra to continue and complete the application.
+
+This is not a new project. A significant portion of the application has already been implemented.
+
+Your responsibility is to understand the existing codebase, preserve working functionality, identify incomplete implementations, resolve bugs, and complete the entire application.
+
+# 2. Project location and environment
+
+Project directory:
+
+C:\Users\navee\OneDrive\Desktop\BBMS
+
+Development environment:
+
+- Windows 11
+- Visual Studio Code
+- Node.js v24.14.1
+- npm v11.11.0
+- Git
+- Docker v29.2.1
+- Docker Compose v5.1.0
+- WSL v3.0.5
+- MySQL Workbench v26.10.0.1
+
+All necessary development tools have already been installed.
+
+# 3. Understand the existing project first
+
+Before modifying anything, read and inspect:
+
+- AGENTS.md
+- PROGRESS.md
+- README.md
+- docs directory
+- Git history and current Git status
+- Frontend source code
+- Backend source code
+- Prisma database schema and migrations
+- Dockerfiles
+- Docker Compose configuration
+- Environment variable configuration
+- Existing automated tests
+- Package.json files
+
+Treat PROGRESS.md as previous development context, but independently verify its claims against the actual implementation.
+
+Understand the architecture, dependencies, database relationships, API routes, business logic, and frontend workflows.
+
+Do not assume a feature is complete simply because its file, page, or API endpoint exists.
+
+# 4. Original project objective
+
+We are building an industry-style, multi-organization Blood Bank Management System.
+
+The platform connects:
+
+- Super administrators
+- Blood bank administrators
+- Laboratory staff
+- Blood donors
+- Hospital staff
+- Patients and public users
+
+The application must manage the entire blood donation lifecycle, starting from donor registration and continuing through collection, screening, inventory, reservation, authorized distribution, receipt, return, or disposal.
+
+The objective is to build a professional, functional application rather than a basic college CRUD project.
+
+# 5. Existing technology stack
+
+The originally selected technology stack includes:
+
+Frontend:
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- shadcn/ui
+- React Router
+- TanStack Query
+- React Hook Form
+- Zod
+- Recharts
+- Lucide React
+- Socket.IO
+- Leaflet and OpenStreetMap
+
+Backend:
+
+- Node.js
+- Express.js
+- TypeScript
+- Prisma ORM
+- MySQL
+- JWT authentication
+- Refresh token management
+- Argon2id password hashing
+- REST APIs
+- Swagger/OpenAPI
+- Socket.IO
+- Email notifications
+
+Infrastructure:
+
+- Docker Compose
+- MySQL 8.4
+- Mailpit for local email testing
+- Git
+- Automated testing
+- GitHub Actions
+
+Verify which technologies are actually implemented. Do not replace working technologies or introduce major architectural changes without a justified reason.
+
+# 6. Previous implementation status
+
+The previous model reported that the following core workflows have been implemented:
+
+- User sign-in.
+- Donor appointment booking.
+- Blood collection.
+- Laboratory review.
+- Blood inventory reservations.
+- Hospital dispatch.
+- Hospital receipt.
+- Frontend and backend builds.
+- MySQL access-control tests.
+- Concurrent reservation tests.
+
+However, some workflows were not fully retested after the latest changes.
+
+The previous model specifically reported these incomplete features:
+
+- Laboratory quality-control records.
+- Standalone crossmatch history.
+- Complete Hindi translations.
+- Complete Telugu translations.
+- Final browser-based verification.
+- Full Docker Compose startup verification.
+
+You must independently verify this information because the current workspace may contain additional changes.
+
+# 7. Previously encountered Docker problems
+
+Docker Desktop initially failed because WSL was corrupted with the following error:
+
+Wsl/CallMsi/Install/REGDB_E_CLASSNOTREG
+
+This was resolved by repairing and updating WSL to version 3.0.5.
+
+Later, Docker Desktop stopped responding during the final image build and returned:
+
+500 Internal Server Error for dockerDesktopLinuxEngine.
+
+The Docker processes were force-stopped, WSL was shut down, and Docker Desktop was restarted.
+
+The Docker engine subsequently recovered and successfully executed docker ps.
+
+The latest observed Docker Compose status was:
+
+- bbms-mysql-1: Running and healthy on port 3306.
+- bbms-backend-1: Running and healthy on port 5000.
+- bbms-migrate-1: Completed with exit code 0.
+- bbms-frontend-1: Exited with code 1.
+- bbms-mailpit-1: Stopped with exit code 255.
+- bbms-mysql-test-1: Stopped with exit code 255.
+
+Opening localhost:5000 returned a JSON NOT_FOUND response. This indicates that the backend responds to requests, but its root route does not serve the frontend.
+
+The exact cause of the frontend container failure has not yet been established.
+
+# 8. Immediate priority: restore the working application
+
+First inspect the current Docker state using:
+
+    docker info
+    docker compose config --services
+    docker compose ps -a
+    docker compose logs --tail=100 frontend
+
+If frontend startup is still failing:
+
+- Identify the exact root cause.
+- Inspect the frontend startup command.
+- Inspect Dockerfiles and build stages.
+- Inspect package.json scripts.
+- Inspect dependencies.
+- Inspect Vite configuration.
+- Inspect environment variables.
+- Inspect frontend build output.
+- Inspect container networking and exposed ports.
+- Implement the smallest appropriate permanent fix.
+
+Successfully start the application and verify:
+
+- Frontend is accessible in the browser.
+- Backend APIs respond correctly.
+- MySQL connectivity works.
+- Database migrations succeed.
+- Frontend communicates correctly with backend.
+- Authentication works.
+
+Do not delete existing Docker volumes or reset the database without my explicit approval.
+
+Do not reinstall Docker or WSL if they are already functioning correctly.
+
+# 9. Complete feature requirements
+
+Audit the entire existing implementation against the following requirements.
+
+## Authentication and authorization
+
+- Login and registration.
+- Email verification.
+- Forgot password.
+- Reset password.
+- Secure sessions and refresh tokens.
+- Logout.
+- Role-based access control.
+- Organization-level data isolation.
+- Account management.
+- Blood bank and hospital verification.
+
+### Mandatory password visibility feature
+
+Every password input must include a working Show/Hide Password toggle.
+
+This includes:
+
+- Login password.
+- Registration password.
+- Confirm password.
+- Reset password.
+- Change password.
+
+Use a reusable PasswordInput component with Eye and EyeOff icons, accessible labels, independent visibility state, and keyboard accessibility.
+
+The toggle must not clear the entered password or submit the form.
+
+## Donor management
+
+- Donor registration.
+- Donor profiles.
+- Unique donor IDs.
+- Donation history.
+- Staff-recorded screening and eligibility.
+- Donor availability.
+- Consent management.
+- Appointments.
+- Appointment cancellation and rescheduling.
+- Donation certificates.
+- Search, sorting, filtering, and pagination.
+
+Specifically retest donor appointment booking because the previous model fixed an issue but could not complete browser verification.
+
+## Blood collection
+
+- Donation records.
+- Unique collection IDs.
+- Individual blood bag IDs.
+- QR code generation.
+- Quarantine workflow.
+- Laboratory screening.
+- Component preparation.
+- Authorized release.
+- Rejection and disposal records.
+- End-to-end traceability.
+
+## Laboratory management
+
+- Laboratory dashboard.
+- Screening results.
+- Blood grouping records.
+- Crossmatching records.
+- Standalone crossmatch history.
+- Quality-control records.
+- Quarantine management.
+- Authorized release.
+- Result amendment history.
+- Audit logging.
+- Restricted access to sensitive results.
+
+Laboratory quality control and standalone crossmatch history were previously reported as unfinished. Complete and verify both.
+
+## Blood inventory
+
+- All eight blood groups.
+- Whole blood, red blood cells, plasma, platelets, and cryoprecipitate.
+- Individual blood unit tracking.
+- Available and reserved stock.
+- Expiration tracking.
+- Storage location.
+- Inventory movement history.
+- Low-stock alerts.
+- Expiring-unit notifications.
+- QR scanning.
+- Blood returns.
+- Blood recalls.
+- Disposal records.
+- Inter-bank transfers.
+
+Prevent expired, quarantined, recalled, discarded, or unreleased blood units from appearing as available for issue.
+
+Prevent duplicate reservations using database transactions and appropriate concurrency controls.
+
+## Hospital management
+
+- Hospital accounts and verification.
+- Blood requisitions.
+- Emergency request priority.
+- Request approval and rejection.
+- Blood reservations.
+- Partial fulfilment.
+- Dispatch.
+- Receipt confirmation.
+- Return requests.
+- Request history.
+- Real-time request updates.
+
+Emergency requests must not bypass clinical authorization or safety checks.
+
+## Public blood finder
+
+- Search by blood group.
+- Search by component.
+- Nearby blood bank discovery.
+- Location and city filters.
+- Map and list views.
+- Reported inventory availability.
+- Last updated timestamps.
+- Verified blood bank contact details.
+- Emergency blood enquiries.
+
+Do not expose private donor or patient information.
+
+## Donation camps
+
+- Camp creation.
+- Camp listings.
+- Date and location management.
+- Donor registrations.
+- Appointment slots.
+- Attendance tracking.
+- Collection records.
+- Camp performance reports.
+
+## Notifications
+
+- In-app notification center.
+- Unread notification counts.
+- Mark as read.
+- Low-stock alerts.
+- Expiration alerts.
+- Appointment reminders.
+- Blood request updates.
+- Donation camp reminders.
+- Email notifications.
+- Real-time updates.
+
+Restore and verify Mailpit for local email testing when required.
+
+## Dashboards and analytics
+
+Provide functional role-specific dashboards for:
+
+- Super administrators.
+- Blood bank administrators.
+- Hospital staff.
+- Donors.
+- Laboratory staff.
+
+Include relevant statistics, charts, recent activity, date filters, inventory breakdowns, request trends, donation trends, and report exports.
+
+All displayed statistics must come from actual backend data, not hardcoded values.
+
+## Advanced features
+
+Verify and complete the applicable original requirements for:
+
+- Multi-blood-bank management.
+- Organization verification.
+- Inter-bank blood transfers.
+- QR code generation and scanning.
+- Rare blood group registry.
+- Demand forecasting.
+- Smart donor notifications.
+- Cold-chain monitoring records.
+- Blood recall tracking.
+- CSV and PDF reporting.
+- Progressive web application readiness.
+- Multilingual support.
+
+Implement English, Hindi, and Telugu translations consistently across the application.
+
+Clearly document any feature requiring external credentials or additional infrastructure.
+
+# 10. Frontend design standards
+
+Maintain an original, professional healthcare SaaS interface.
+
+Use:
+
+- Deep medical red as the primary brand color.
+- Clean white and neutral backgrounds.
+- Consistent typography and spacing.
+- Professional data tables.
+- Role-specific navigation.
+- Responsive sidebar.
+- Meaningful icons.
+- Accessible forms.
+- Clear status indicators.
+- Loading skeletons.
+- Empty states.
+- Error states.
+- Confirmation dialogs.
+- Responsive mobile and desktop layouts.
+- Light and dark modes.
+
+Inspect every page for:
+
+- Broken buttons.
+- Incomplete forms.
+- Broken navigation.
+- Incorrect API calls.
+- Poor alignment.
+- Overflow.
+- Incorrect responsiveness.
+- Missing validation.
+- Inconsistent design.
+- Placeholder content.
+- Hardcoded dashboard data.
+- Missing translations.
+
+Do not unnecessarily redesign working screens, but improve them where there are genuine usability or visual problems.
+
+# 11. Backend engineering standards
+
+Preserve the modular monolith architecture.
+
+Maintain:
+
+- Separation of routes, controllers, services, and database operations.
+- Reusable business logic.
+- Strong TypeScript typing.
+- Backend input validation.
+- Centralized error handling.
+- Consistent API response structures.
+- Secure authentication.
+- Role authorization.
+- Organization isolation.
+- Database transactions.
+- Database migrations.
+- Structured logging.
+- Audit logging.
+- Appropriate database constraints and indexes.
+
+Do not introduce unnecessary microservices.
+
+Do not weaken existing security or bypass validation to make tests pass.
+
+# 12. Database and data integrity
+
+Inspect the existing Prisma schema and MySQL database.
+
+Verify:
+
+- Foreign key relationships.
+- Unique constraints.
+- Organization relationships.
+- Inventory status transitions.
+- Reservation consistency.
+- Transfer consistency.
+- Audit records.
+- Clinical authorization records.
+- Migration history.
+- Seed data.
+
+Use migrations for required schema changes.
+
+Preserve existing data.
+
+Use synthetic demonstration data only.
+
+Never execute destructive tests against the normal application database.
+
+# 13. Security and clinical safety
+
+Verify:
+
+- Password hashing.
+- Token expiration and revocation.
+- Backend role authorization.
+- Organization-level isolation.
+- Input validation.
+- SQL injection protection.
+- XSS and CSRF protections where applicable.
+- Secure CORS configuration.
+- Rate limiting.
+- Environment variable management.
+- Sensitive-data-safe logging.
+- Audit trail protection.
+
+This application is currently an educational and demonstration platform.
+
+Do not implement autonomous medical eligibility decisions, blood compatibility decisions, transfusion recommendations, or clinical release approval.
+
+Record decisions made by authorized, qualified professionals instead.
+
+Do not claim clinical validation or regulatory certification.
+
+# 14. Testing and verification
+
+Run the existing tests before making significant changes, once the environment is working.
+
+Complete and execute:
+
+- Unit tests.
+- Backend integration tests.
+- MySQL integration tests.
+- Frontend tests.
+- Playwright end-to-end tests.
+- TypeScript checks.
+- ESLint checks.
+- Production builds.
+- Docker Compose startup tests.
+
+Mandatory critical scenarios:
+
+1. Register and log in successfully.
+2. Verify every password visibility toggle.
+3. Book, reschedule, and cancel a donor appointment.
+4. Complete donor collection and screening.
+5. Verify authorized blood release.
+6. Verify expired and quarantined units cannot be issued.
+7. Submit a hospital blood request.
+8. Reserve individual blood units.
+9. Verify concurrent requests cannot reserve the same unit.
+10. Complete dispatch and receipt.
+11. Verify cancellation and reservation release.
+12. Verify organization-level data isolation.
+13. Verify unauthorized users cannot access sensitive laboratory records.
+14. Verify laboratory quality-control records and standalone crossmatch history.
+15. Verify public blood search.
+16. Verify QR scanning.
+17. Verify English, Hindi, and Telugu translations.
+18. Verify mobile and desktop layouts.
+
+Use an isolated test database.
+
+Do not claim successful test results unless tests were actually executed.
+
+# 15. Execution strategy
+
+Follow this order:
+
+Phase 1: Inspect existing implementation and establish current status.
+
+Phase 2: Fix Docker and frontend startup problems.
+
+Phase 3: Complete previously reported unfinished features.
+
+Phase 4: Audit all original requirements and implement any additional missing features.
+
+Phase 5: Complete frontend, responsiveness, and usability improvements.
+
+Phase 6: Perform automated and browser-based testing.
+
+Phase 7: Resolve bugs, security issues, and inconsistencies.
+
+Phase 8: Verify Docker startup, production builds, documentation, and final application functionality.
+
+Before making major modifications, produce a concise implementation plan and record it in PROGRESS.md.
+
+Then execute the plan. Do not stop after just explaining what needs to be done.
+
+# 16. Working instructions
+
+- Continue from the existing implementation.
+- Do not rebuild the application from scratch.
+- Do not overwrite working functionality unnecessarily.
+- Do not introduce duplicate modules.
+- Do not delete Docker volumes or existing database records.
+- Do not commit secrets.
+- Do not use mock data as a replacement for working APIs.
+- Do not create non-functional buttons or placeholder pages and mark them complete.
+- Do not ignore build errors.
+- Do not suppress TypeScript errors.
+- Do not disable failing tests to make the project appear complete.
+- Do not push changes to GitHub without my permission.
+- Ask me only when a genuine blocker requires my input.
+- Execute necessary commands directly using available terminal capabilities.
+- Verify each major change before proceeding.
+- Keep PROGRESS.md updated throughout development.
+
+If there is a conflict between the earlier progress report and the actual source code, prioritize independently verified evidence from the current implementation.
+
+If the session cannot complete everything, record exactly what was completed, what remains, and how the next session should continue.
+
+# 17. Final completion report
+
+At the end of development, provide:
+
+1. Overall project status.
+2. Exact root cause of the frontend Docker failure and its resolution.
+3. List of completed features.
+4. List of fixed bugs.
+5. List of remaining or blocked features.
+6. Automated test results.
+7. Browser testing results.
+8. Frontend and backend build results.
+9. Docker Compose service status.
+10. Application URLs.
+11. Demo account credentials for each user role.
+12. MySQL Workbench connection instructions.
+13. Exact commands required to start and stop the application.
+14. Known limitations.
+15. Updated README.md and PROGRESS.md.
+
+Do not provide an estimated completion percentage without first creating and verifying a feature checklist.
+
+The ultimate goal is to deliver a complete, stable, secure, professional, and demonstrable BBMS application.
+
+Start now by reading AGENTS.md, PROGRESS.md, and README.md, inspecting the current codebase, and checking the frontend container logs.

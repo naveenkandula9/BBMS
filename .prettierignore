@@ -1,0 +1,7 @@
+backend/src/generated/
+backend/prisma/migrations/
+package-lock.json
+plan.txt
+test-results/
+playwright-report/
+frontend/public/icons/

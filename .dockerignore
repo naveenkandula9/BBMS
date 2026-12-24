@@ -1,0 +1,10 @@
+.git
+.env
+.env.*
+**/node_modules
+**/dist
+backend/src/generated
+coverage
+playwright-report
+test-results
+tmp/pdfs

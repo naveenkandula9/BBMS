@@ -1,0 +1,124 @@
+name: bbms
+
+x-api-env: &api-env
+  MYSQL_HOST: mysql
+  MYSQL_PORT: 3306
+  MYSQL_DATABASE: ${MYSQL_DATABASE:-bbms}
+  MYSQL_USER: ${MYSQL_USER:-bbms_app}
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run npm run setup:env}
+  JWT_SECRET: ${JWT_SECRET:?Run npm run setup:env}
+  APP_ORIGIN: ${APP_ORIGIN:-http://localhost:5173}
+  BIND_ADDRESS: 0.0.0.0
+  SMTP_HOST: mailpit
+  SMTP_PORT: 1025
+  SMTP_FROM: ${SMTP_FROM:-BBMS <no-reply@bbms.test>}
+
+services:
+  mysql:
+    image: mysql:8.4.13.1
+    environment:
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-bbms}
+      MYSQL_USER: ${MYSQL_USER:-bbms_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run npm run setup:env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run npm run setup:env}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" "$$MYSQL_DATABASE" -N -e "SELECT 1"',
+        ]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+
+  migrate:
+    build: .
+    image: bbms-app:local
+    environment: *api-env
+    command: ["npm", "run", "db:migrate"]
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+  backend:
+    image: bbms-app:local
+    environment: *api-env
+    command: ["npm", "run", "start", "-w", "backend"]
+    ports:
+      - "127.0.0.1:${PORT:-5000}:5000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          'fetch("http://127.0.0.1:5000/api/v1/ready").then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    image: bbms-app:local
+    environment:
+      BBMS_PROXY_TARGET: http://backend:5000
+      BBMS_CACHE_DIR: /tmp/bbms-vite
+    command:
+      ["npm", "run", "dev", "-w", "frontend", "--", "--configLoader", "native"]
+    ports:
+      - "127.0.0.1:5173:5173"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          'fetch("http://127.0.0.1:5173/api/v1/ready").then(r => {if (!r.ok) process.exit(1)}).catch(() => process.exit(1))',
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mailpit:
+    image: axllent/mailpit:v1.30.4
+    profiles: ["email"]
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
+  mysql-test:
+    image: mysql:8.4.13.1
+    profiles: ["test"]
+    environment:
+      MYSQL_DATABASE: bbms_test
+      MYSQL_USER: ${MYSQL_USER:-bbms_app}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Run npm run setup:env}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Run npm run setup:env}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:3307:3306"
+    tmpfs:
+      - /var/lib/mysql
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'MYSQL_PWD="$$MYSQL_PASSWORD" mysql -h 127.0.0.1 -u "$$MYSQL_USER" bbms_test -N -e "SELECT 1"',
+        ]
+      interval: 3s
+      timeout: 4s
+      retries: 30
+
+volumes:
+  mysql-data:

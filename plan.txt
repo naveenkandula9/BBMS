@@ -1,0 +1,1302 @@
+# Role and objective
+
+Act as a senior full-stack software engineer, software architect, database architect, UI/UX designer, and DevOps engineer with over 10 years of professional experience.
+
+Build a complete, industry-style **Blood Bank Management System (BBMS)** from scratch in the currently opened VS Code workspace.
+
+The platform must connect multiple blood banks, hospitals, donors, laboratory staff, and people searching for blood.
+
+Do not build a simple CRUD application. Build a functional, secure, maintainable, scalable, and professional full-stack application with properly connected workflows.
+
+## 1. Current development environment
+
+The current workspace is a newly created empty folder named BBMS.
+
+The following software is already installed on my Windows laptop:
+
+- Node.js v24.14.1
+- npm v11.11.0
+- Git
+- Docker Desktop
+- Docker Compose
+- WSL 2
+- MySQL Workbench
+- Visual Studio Code
+
+Use Docker to run MySQL. Do not require a separate local MySQL Server installation.
+
+All setup instructions and scripts must be compatible with Windows, VS Code, CMD, and PowerShell.
+
+## 2. Technology stack
+
+### Frontend
+
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- shadcn/ui
+- Lucide React icons
+- React Router
+- TanStack Query
+- React Hook Form
+- Zod
+- Recharts
+- Socket.IO Client
+- Leaflet and OpenStreetMap
+
+### Backend
+
+- Node.js
+- Express.js
+- TypeScript
+- Prisma ORM
+- MySQL
+- Zod validation
+- JWT authentication
+- Refresh token rotation
+- Argon2id password hashing
+- Socket.IO
+- Nodemailer
+- Swagger and OpenAPI
+- Structured logging
+
+### Infrastructure and development
+
+- Docker and Docker Compose
+- Git
+- GitHub Actions
+- ESLint
+- Prettier
+- Vitest
+- Supertest
+- Playwright
+
+Choose mutually compatible, stable dependency versions. Verify official documentation when selecting versions and avoid deprecated packages and APIs.
+
+## 3. Architecture
+
+Use a modular monolith architecture with clear separation of responsibilities.
+
+Do not introduce unnecessary microservices or infrastructure complexity.
+
+Follow these principles:
+
+- SOLID principles where practical.
+- Separation of concerns.
+- Reusable components.
+- Type-safe implementation.
+- Centralized error handling.
+- Dependency boundaries.
+- Database transactions.
+- Consistent coding conventions.
+- API versioning.
+- Secure defaults.
+
+Use the following backend request flow:
+
+Route → Authentication middleware → Authorization middleware → Validation → Controller → Service → Repository/Prisma → Database.
+
+Business logic must live in the service layer, not directly inside routes or controllers.
+
+## 4. Project folder structure
+
+Create a clean monorepo-style project with the following structure:
+
+    BBMS/
+    ├── frontend/
+    │   ├── public/
+    │   ├── src/
+    │   │   ├── assets/
+    │   │   ├── components/
+    │   │   │   ├── ui/
+    │   │   │   ├── common/
+    │   │   │   ├── forms/
+    │   │   │   ├── charts/
+    │   │   │   └── layout/
+    │   │   ├── features/
+    │   │   ├── pages/
+    │   │   ├── hooks/
+    │   │   ├── services/
+    │   │   ├── layouts/
+    │   │   ├── routes/
+    │   │   ├── providers/
+    │   │   ├── schemas/
+    │   │   ├── types/
+    │   │   ├── utils/
+    │   │   ├── lib/
+    │   │   ├── App.tsx
+    │   │   └── main.tsx
+    │   └── package.json
+    ├── backend/
+    │   ├── prisma/
+    │   │   ├── schema.prisma
+    │   │   ├── migrations/
+    │   │   └── seed.ts
+    │   ├── src/
+    │   │   ├── config/
+    │   │   ├── middleware/
+    │   │   ├── modules/
+    │   │   ├── jobs/
+    │   │   ├── integrations/
+    │   │   ├── events/
+    │   │   ├── utils/
+    │   │   ├── types/
+    │   │   ├── app.ts
+    │   │   └── server.ts
+    │   ├── tests/
+    │   └── package.json
+    ├── docs/
+    │   ├── architecture.md
+    │   ├── database-design.md
+    │   ├── api-documentation.md
+    │   └── setup-guide.md
+    ├── .github/workflows/
+    ├── docker-compose.yml
+    ├── .env.example
+    ├── .gitignore
+    ├── AGENTS.md
+    ├── PROGRESS.md
+    ├── README.md
+    └── package.json
+
+Organize backend modules by business domain. Each module should contain its relevant routes, controllers, services, repositories, validation schemas, and types.
+
+Adjust this structure only when there is a clear architectural benefit.
+
+## 5. User roles and permissions
+
+Implement role-based access control with the following roles:
+
+### SUPER_ADMIN
+
+- Manage the overall platform.
+- Verify and approve blood banks and hospitals.
+- Manage organizational administrators.
+- Activate or suspend accounts.
+- Monitor system statistics.
+- Access authorized platform-wide audit logs.
+- Manage platform settings.
+
+### BLOOD_BANK_ADMIN
+
+- Manage their own blood bank.
+- Manage employees and permissions.
+- Manage donors and appointments.
+- Manage inventory.
+- Review incoming blood requests.
+- Manage donation camps.
+- Monitor expiry and shortages.
+- Generate reports.
+
+### LAB_TECHNICIAN
+
+- Record laboratory screening results.
+- Record blood grouping.
+- Record component preparation.
+- Manage quarantine status.
+- Record crossmatching results.
+- Record rejected blood and disposal reasons.
+
+Clinical release and issue authorization must require specifically assigned permissions and qualified human approval. A laboratory staff role must not automatically grant unrestricted clinical authorization.
+
+### DONOR
+
+- Register and manage their profile.
+- View donation history.
+- Book and cancel appointments.
+- Register for donation camps.
+- Manage availability and notification preferences.
+- Receive appropriate donation reminders.
+- View donation certificates.
+
+### HOSPITAL_STAFF
+
+- Search blood availability.
+- Submit blood requisitions.
+- Submit emergency requests.
+- Track requests.
+- View reservation and dispatch status.
+- Acknowledge receipt and initiate return requests.
+
+### PATIENT / PUBLIC USER
+
+- Search blood availability.
+- Find nearby blood banks.
+- View verified blood bank contact information.
+- Submit blood enquiries.
+- Track their own enquiries.
+- Manage their profile.
+
+Enforce permissions on the backend for every protected operation. Hiding a button or page on the frontend is not sufficient authorization.
+
+Users belonging to one organization must not be able to access another organization's private data without explicitly authorized access.
+
+## 6. Authentication and user management
+
+Implement a complete authentication system.
+
+### Login page
+
+Include:
+
+- Email address field.
+- Password field.
+- Show/Hide Password toggle.
+- Eye and EyeOff icons.
+- Remember me option.
+- Forgot password link.
+- Login button.
+- Sign-up navigation.
+- Form validation.
+- Loading state.
+- Clear error messages.
+- Appropriate login rate limiting.
+
+### Registration page
+
+Include:
+
+- Full name.
+- Email address.
+- Phone number.
+- Account type.
+- Password.
+- Confirm password.
+- Independent Show/Hide Password toggles for both password fields.
+- Password strength indicator.
+- Password matching validation.
+- Terms and privacy policy consent.
+- Registration button.
+- Existing account login link.
+
+### Password visibility requirements
+
+This is mandatory across the application.
+
+Every password input, including login, registration, confirm password, reset password, and change password, must support:
+
+- Password hidden by default.
+- Show Password action with an eye icon.
+- Hide Password action with an eye-off icon.
+- Accessible text labels and keyboard navigation.
+- Independent visibility state for each password input.
+- Toggle must not clear the entered password or submit the form.
+
+Create a reusable PasswordInput component instead of duplicating this logic across pages.
+
+### Authentication security
+
+- Hash passwords using Argon2id.
+- Never store plaintext passwords.
+- Use short-lived access tokens.
+- Use rotating refresh tokens with revocation.
+- Use secure HttpOnly cookies where appropriate.
+- Implement CSRF protection when required by the authentication design.
+- Implement email verification.
+- Implement secure, expiring password reset tokens.
+- Rate-limit login and password-reset endpoints.
+- Implement logout and session invalidation.
+- Do not allow users to assign themselves privileged roles.
+- Hospital and blood bank accounts require administrative verification.
+- Protect private routes and APIs.
+
+For development, use a local email testing service when real email credentials are unavailable.
+
+## 7. Donor management
+
+Implement a complete donor management module.
+
+Features:
+
+- Donor registration.
+- Unique donor ID.
+- Profile management.
+- Contact information.
+- Blood group.
+- Address and location.
+- Donation history.
+- Medical screening records.
+- Consent records.
+- Appointment scheduling.
+- Appointment cancellation and rescheduling.
+- Donor availability status.
+- Staff-recorded eligibility status.
+- Temporary and permanent deferral records.
+- Duplicate donor detection.
+- Search, sorting, filtering, and pagination.
+- Donation certificates.
+- Donor notification preferences.
+
+Eligibility decisions must be recorded or approved by qualified staff. Do not invent medical eligibility rules or allow the application to independently make clinical decisions.
+
+Do not publicly expose donor phone numbers or sensitive medical information.
+
+## 8. Blood collection and tracking
+
+Implement an end-to-end collection workflow:
+
+1. Register or identify a donor.
+2. Record health screening.
+3. Record authorized eligibility assessment.
+4. Create donation record.
+5. Generate unique collection ID.
+6. Generate a unique blood bag ID.
+7. Generate QR code or barcode.
+8. Record collection date and location.
+9. Move collected blood into quarantine.
+10. Record laboratory results.
+11. Track component preparation.
+12. Record authorized release or rejection.
+13. Update available inventory.
+
+Maintain traceability between donor, donation, collection, original blood bag, derived components, screening records, inventory movements, and final disposition.
+
+Do not allow collected blood to become available immediately without the required release authorization.
+
+## 9. Blood inventory management
+
+Support all eight blood groups:
+
+- A+
+- A-
+- B+
+- B-
+- AB+
+- AB-
+- O+
+- O-
+
+Support the following blood components:
+
+- Whole blood.
+- Red blood cells.
+- Plasma.
+- Platelets.
+- Cryoprecipitate.
+
+Each blood unit must have:
+
+- Unique unit ID.
+- Associated donation ID.
+- Blood group.
+- Component type.
+- Blood bank ID.
+- Collection date.
+- Expiration date.
+- Storage location.
+- Screening status.
+- Release authorization record.
+- Current inventory status.
+- QR code.
+- Inventory movement history.
+
+Support inventory statuses including:
+
+- QUARANTINED
+- UNDER_TESTING
+- AVAILABLE
+- RESERVED
+- ISSUED
+- IN_TRANSIT
+- RETURNED
+- RECALLED
+- EXPIRED
+- DISCARDED
+
+Implement explicit, validated state transitions.
+
+Features:
+
+- Real-time stock availability.
+- Blood group and component filters.
+- Search by unit ID.
+- QR code scanning.
+- Low-stock alerts.
+- Expiry notifications.
+- Inventory adjustment with mandatory reason and audit record.
+- Blood reservation and release.
+- Inter-bank transfer.
+- Blood return management.
+- Blood discard management.
+- Recall management.
+- Inventory movement history.
+- Export inventory reports.
+
+Calculate available stock from individual eligible blood-unit records rather than maintaining an independently editable stock counter.
+
+Use database transactions, appropriate locking or atomic conditional updates, and database constraints to prevent double reservation.
+
+Expired, quarantined, discarded, recalled, or otherwise unreleased units must never appear as available for issue.
+
+Expiration rules must be configurable and reviewed by qualified professionals. Do not invent component shelf-life or storage rules.
+
+## 10. Laboratory management
+
+Implement:
+
+- Laboratory work queue.
+- Blood grouping records.
+- Screening result records.
+- Crossmatching records.
+- Component preparation records.
+- Quality control records.
+- Quarantine management.
+- Authorized review and release workflow.
+- Rejected unit records.
+- Result amendment history.
+- Laboratory activity audit logs.
+
+Sensitive screening information must only be visible to specifically authorized staff.
+
+The software must record clinical decisions made by qualified personnel, not independently recommend or approve blood transfusions.
+
+## 11. Blood request management
+
+Allow verified hospitals to create blood requests containing:
+
+- Request reference ID.
+- Hospital.
+- Authorized requesting staff.
+- Internal patient reference.
+- Requested blood group.
+- Requested component.
+- Required quantity.
+- Priority.
+- Required date.
+- Supporting notes.
+
+Implement the request lifecycle:
+
+- PENDING
+- UNDER_REVIEW
+- APPROVED
+- PARTIALLY_RESERVED
+- RESERVED
+- PARTIALLY_FULFILLED
+- DISPATCHED
+- FULFILLED
+- REJECTED
+- CANCELLED
+
+Features:
+
+- Request approval and rejection.
+- Partial fulfilment.
+- Reservation of individual units.
+- Configurable reservation expiry.
+- Automatic safe reservation release.
+- Emergency priority marking.
+- Request history.
+- Request status timeline.
+- Dispatch records.
+- Receipt confirmation.
+- Return requests.
+- Real-time status notifications.
+
+All inventory-impacting operations must execute transactionally and be auditable.
+
+An emergency request must not bypass screening, authorization, compatibility verification, or other clinical safety requirements.
+
+Public blood enquiries must remain separate from clinically authorized hospital requisitions.
+
+## 12. Emergency blood finder
+
+Create a responsive public blood search page.
+
+Features:
+
+- Blood group selection.
+- Blood component selection.
+- City and location filters.
+- Nearby verified blood bank discovery.
+- Distance calculation.
+- List and map views.
+- Reported available units.
+- Last inventory update timestamp.
+- Blood bank opening hours and contact details when available.
+- Urgent enquiry submission.
+- Enquiry status tracking.
+- Notifications to eligible, consenting potential donors.
+
+Use Leaflet and OpenStreetMap with proper map attribution.
+
+Request location permission only when necessary. Provide manual location entry as an alternative.
+
+Clearly communicate that displayed stock is subject to confirmation and clinical verification.
+
+Do not reveal private information about individual patients, donors, or blood units in public searches.
+
+## 13. Blood donation camps
+
+Implement:
+
+- Camp creation.
+- Camp organizer details.
+- Venue and location.
+- Date and time.
+- Registration capacity.
+- Appointment slots.
+- Public camp listings.
+- Donor registration.
+- Attendance tracking.
+- Collection records.
+- Camp cancellation.
+- Camp notifications.
+- Camp performance dashboard.
+- Camp reports.
+
+Prevent double bookings and registrations beyond available capacity.
+
+## 14. Multi-blood-bank management
+
+The system must support multiple independent blood banks and hospitals.
+
+Each blood bank must have:
+
+- Organization ID.
+- Name.
+- Registration or license information.
+- Address.
+- Contact information.
+- Geographic coordinates.
+- Verification status.
+- Staff accounts.
+- Independent inventory.
+- Independent reports and operational settings.
+
+Implement organization-level data isolation.
+
+Super administrators may access authorized platform-level data, while blood bank employees must only access data permitted for their organization.
+
+Implement a transfer workflow between blood banks that includes:
+
+- Transfer request.
+- Approval.
+- Reservation.
+- Dispatch.
+- In-transit tracking.
+- Receiving confirmation.
+- Reconciliation or return.
+
+Prevent a transferred unit from being simultaneously available at two locations.
+
+## 15. Notifications and real-time updates
+
+Implement in-app notifications and email notifications.
+
+Support:
+
+- New blood requests.
+- Emergency enquiries.
+- Request approval and rejection.
+- Blood reservation.
+- Dispatch and receipt.
+- Low stock.
+- Upcoming expiry.
+- Appointment reminders.
+- Donation camp reminders.
+- Donor availability reminders based on approved criteria.
+- Blood recall alerts.
+
+Use Socket.IO for authenticated real-time events.
+
+Scope events to authorized users and organizations.
+
+Implement:
+
+- Notification center.
+- Unread notification count.
+- Mark as read.
+- Mark all as read.
+- Notification history.
+- Notification preferences.
+- Background job retries.
+- Duplicate notification prevention.
+
+Create extensible interfaces for future SMS and WhatsApp integrations. If external credentials are unavailable, clearly mark these channels as unconfigured.
+
+## 16. Dashboard and analytics
+
+Create separate dashboards for each user role.
+
+### Super admin dashboard
+
+- Total blood banks.
+- Total hospitals.
+- Total registered donors.
+- Pending organization verifications.
+- Platform-wide stock overview.
+- Request and fulfilment trends.
+- Donation trends.
+- Blood wastage statistics.
+
+### Blood bank admin dashboard
+
+- Available blood units.
+- Reserved units.
+- Quarantined units.
+- Pending requests.
+- Emergency requests.
+- Expiring units.
+- Low-stock alerts.
+- Stock by blood group and component.
+- Monthly donation trends.
+- Blood issued trends.
+- Recent activity.
+
+### Hospital dashboard
+
+- Active blood requests.
+- Pending approvals.
+- Fulfilled requests.
+- Emergency requests.
+- Available stock across verified blood banks.
+- Recent dispatch and receipt activity.
+
+### Donor dashboard
+
+- Donation history.
+- Total donations.
+- Upcoming appointments.
+- Available donation camps.
+- Recorded eligibility status.
+- Notifications.
+- Downloadable certificates.
+
+### Laboratory dashboard
+
+- Pending screening work.
+- Quarantined blood.
+- Completed tests.
+- Units awaiting authorized release.
+- Rejected blood units.
+
+Use actual backend data for analytics. Do not hardcode dashboard statistics.
+
+Implement time-range filters, chart tooltips, empty states, loading states, and report exports.
+
+## 17. Frontend UI/UX design requirements
+
+Design an original premium healthcare SaaS application.
+
+The interface should look like a professional product, not a basic student project.
+
+### Design system
+
+- Primary color: deep medical red.
+- Secondary color: slate or navy.
+- Background: clean white or soft neutral gray.
+- Success color: green.
+- Warning color: amber.
+- Error color: red.
+- Consistent typography.
+- Use Inter or a similar readable font.
+- Consistent spacing, border radius, shadows, and visual hierarchy.
+- Accessible color contrast.
+- Light mode and dark mode.
+
+### Application layout
+
+For authenticated dashboards:
+
+- Collapsible sidebar.
+- Top navigation bar.
+- Breadcrumbs.
+- Global search where useful.
+- Notification dropdown.
+- User profile dropdown.
+- Role-specific navigation.
+- Responsive main content area.
+
+For public users:
+
+- Professional landing page.
+- Blood availability search.
+- Find a blood bank.
+- Become a donor.
+- Donation camps.
+- About and contact pages.
+- Login and sign-up navigation.
+
+### Reusable UI components
+
+Build reusable components for:
+
+- Password inputs.
+- Form inputs.
+- Buttons.
+- Data tables.
+- Status badges.
+- Confirmation dialogs.
+- Empty states.
+- Loading skeletons.
+- Error states.
+- Pagination.
+- Search fields.
+- Filters.
+- Date pickers.
+- Notification panels.
+- Data visualization.
+- File uploads.
+- Toast notifications.
+
+### UX requirements
+
+- Fully responsive on desktop, tablet, and mobile.
+- Keyboard-accessible interactions.
+- Clear and meaningful form labels.
+- Proper validation messages.
+- Confirmation before irreversible operations.
+- Loading indicators during asynchronous operations.
+- No broken navigation.
+- No non-functional buttons.
+- No placeholder pages presented as completed features.
+- No unnecessary decorative text.
+- No excessive animations.
+- Avoid generic, repetitive dashboard cards when better layouts are possible.
+
+All major workflows must be connected to actual backend APIs.
+
+## 18. Database design
+
+Use a properly normalized relational MySQL database with Prisma migrations.
+
+Design appropriate models for:
+
+- Users
+- Roles
+- Permissions
+- RolePermissions
+- UserSessions
+- EmailVerificationTokens
+- PasswordResetTokens
+- Organizations
+- OrganizationMemberships
+- BloodBanks
+- Hospitals
+- DonorProfiles
+- DonorConsents
+- DonorScreenings
+- DonorDeferrals
+- Appointments
+- Donations
+- BloodUnits
+- ScreeningResults
+- ClinicalAuthorizations
+- ComponentPreparations
+- StorageLocations
+- InventoryMovements
+- BloodRequests
+- BloodRequestItems
+- BloodReservations
+- BloodIssues
+- BloodReturns
+- BloodTransfers
+- BloodRecalls
+- DisposalRecords
+- DonationCamps
+- CampRegistrations
+- PublicBloodEnquiries
+- Notifications
+- NotificationPreferences
+- NotificationJobs
+- AuditLogs
+- SystemSettings
+
+Review and refine these entities to avoid unnecessary duplication.
+
+Database requirements:
+
+- Primary keys and foreign keys.
+- Unique constraints.
+- Appropriate enum definitions.
+- Composite indexes for frequently queried fields.
+- Organization-level ownership constraints wherever applicable.
+- UTC timestamps.
+- Created and updated timestamps.
+- Transactional inventory operations.
+- Referential integrity.
+- Controlled status transitions.
+- Soft deletion for appropriate records.
+- Preserve critical clinical and inventory history.
+- Avoid hard deletion of auditable records.
+- Migration-based schema management.
+- Repeatable development seed data.
+
+Create an entity relationship diagram using Mermaid in docs/database-design.md.
+
+Use synthetic data only.
+
+## 19. REST API design
+
+Use API versioning with the base path /api/v1.
+
+Organize endpoints by modules:
+
+- /auth
+- /users
+- /organizations
+- /blood-banks
+- /hospitals
+- /donors
+- /appointments
+- /donations
+- /blood-units
+- /laboratory
+- /inventory
+- /blood-requests
+- /reservations
+- /transfers
+- /returns
+- /camps
+- /enquiries
+- /notifications
+- /analytics
+- /reports
+- /audit-logs
+- /settings
+
+Implement dedicated endpoints for business actions such as approving requests, reserving units, releasing blood units, dispatching transfers, and confirming receipt.
+
+Do not model every domain operation as a generic CRUD update.
+
+Use consistent response structures, appropriate HTTP status codes, pagination, filtering, sorting, and standardized error responses.
+
+Generate interactive Swagger documentation.
+
+Provide health and readiness endpoints.
+
+## 20. Security requirements
+
+Implement security from the beginning rather than adding it after development.
+
+Mandatory requirements:
+
+- Backend authorization checks.
+- Organization-level access isolation.
+- Password hashing.
+- Secure token management.
+- Input validation.
+- Parameterized database operations.
+- XSS protection.
+- CSRF protection where appropriate.
+- Secure CORS configuration.
+- Security headers using Helmet.
+- Rate limiting.
+- File upload validation where applicable.
+- Sensitive-data-safe logging.
+- Audit logging.
+- Account suspension.
+- Session revocation.
+- Secrets stored in environment variables.
+- No real credentials committed to Git.
+- Production HTTPS requirements documented.
+
+Do not collect Aadhaar numbers or other government identity information unless a separately reviewed requirement explicitly calls for it.
+
+Do not expose medical information in logs, URLs, notification previews, or unauthorized API responses.
+
+Document data retention, privacy requirements, access controls, and production security limitations.
+
+## 21. Audit logging
+
+Record important activities including:
+
+- Login and logout events.
+- Account creation.
+- Role and permission updates.
+- Organization verification.
+- Donor record updates.
+- Blood collection.
+- Laboratory result changes.
+- Clinical release authorization.
+- Blood reservation.
+- Blood issue.
+- Inventory adjustment.
+- Request approval and rejection.
+- Blood transfers.
+- Returns and disposal.
+
+Audit records should contain:
+
+- Actor ID.
+- Organization ID.
+- Action.
+- Entity type.
+- Entity ID.
+- Timestamp.
+- Relevant non-sensitive change metadata.
+- Request correlation ID.
+
+Audit records must be protected against ordinary user modification or deletion.
+
+## 22. Docker and infrastructure setup
+
+Configure Docker Compose for local development.
+
+Provide:
+
+- MySQL service with a supported, pinned MySQL LTS version.
+- Persistent named database volume.
+- Database health check.
+- Backend service.
+- Frontend service.
+- Optional local email testing service.
+- Environment-variable-based configuration.
+- Correct service networking.
+- Dependency readiness handling.
+
+Use the following default local development ports:
+
+- Frontend: 5173
+- Backend: 5000
+- MySQL: 3306
+
+Bind the MySQL host port to localhost for MySQL Workbench access.
+
+Use secure, configurable database credentials and a dedicated application database user instead of using the root user for application connections.
+
+Create .env.example with all required variables and explanations. Ensure real .env files and generated secrets are ignored by Git.
+
+Support both development workflows:
+
+1. MySQL running in Docker, with frontend and backend running through npm.
+2. All application services running through Docker Compose.
+
+Document how to connect MySQL Workbench to the database, including hostname, port, database name, and where to obtain local development credentials.
+
+Never delete Docker volumes or reset an existing database without explicit confirmation.
+
+## 23. Background jobs
+
+Implement reliable background processing for:
+
+- Expiration detection.
+- Upcoming expiry alerts.
+- Low-stock alerts.
+- Reservation expiration.
+- Appointment reminders.
+- Notification delivery.
+- Report generation where necessary.
+
+Use a database-backed job mechanism or another appropriately simple, reliable solution.
+
+Jobs must support retry limits, failure tracking, duplicate prevention, and safe execution when multiple backend instances are running.
+
+## 24. Advanced features
+
+After completing and testing the core application, implement the following features.
+
+### QR code tracking
+
+Generate a unique QR code for each blood unit.
+
+Allow authorized staff to scan the QR code and view the unit's permitted metadata, current status, and traceability history.
+
+Do not encode sensitive patient or donor information directly in the QR code.
+
+### Demand forecasting
+
+Use historical inventory and requisition data to estimate possible future stock shortages.
+
+Start with a transparent statistical baseline before implementing more complex machine learning.
+
+Clearly label predictions as estimates. Do not invent prediction accuracy or use forecasting for clinical decisions.
+
+### Smart donor notifications
+
+Identify potential donors using recorded blood group, location, notification consent, availability, and staff-approved eligibility information.
+
+Do not automatically disclose private contact details.
+
+### Cold-chain monitoring
+
+Allow authorized staff to record storage temperature readings and storage excursions.
+
+Flag deviations from professionally validated configurable limits.
+
+Do not automatically determine clinical suitability.
+
+### Multilingual support
+
+Prepare the application for:
+
+- English.
+- Hindi.
+- Telugu.
+
+Use internationalization for user-facing strings. Avoid hardcoding translated strings throughout components.
+
+### Progressive web app readiness
+
+Prepare the frontend for installability and a responsive mobile experience.
+
+Do not cache confidential medical records for unrestricted offline access.
+
+## 25. Testing strategy
+
+Write meaningful automated tests throughout development.
+
+### Unit tests
+
+- Validation schemas.
+- Permission logic.
+- Inventory rules.
+- Request state transitions.
+- Expiration handling.
+- Utility functions.
+
+### Integration tests
+
+- Authentication.
+- Password reset.
+- Role authorization.
+- Organization isolation.
+- Blood collection.
+- Laboratory records.
+- Release authorization.
+- Blood reservation.
+- Blood requests.
+- Inventory transfers.
+- Notifications.
+
+### End-to-end tests
+
+- User registration and login.
+- Show/Hide Password functionality.
+- Donor appointment booking.
+- Full donation lifecycle.
+- Authorized blood release.
+- Hospital request submission.
+- Reservation and fulfilment.
+- Public blood search.
+
+### Critical test cases
+
+- Two simultaneous requests cannot reserve the same blood unit.
+- Expired blood cannot be issued.
+- Quarantined blood cannot be issued.
+- Unreleased blood cannot appear in available stock.
+- Unauthorized staff cannot access laboratory results.
+- A blood bank cannot access another organization's private records.
+- Cancelled reservations release eligible inventory correctly.
+- Emergency requests do not bypass authorization.
+- Transferred units cannot be available at two blood banks.
+- Invalid authentication tokens are rejected.
+- Password visibility toggles do not clear or submit forms.
+
+Use an isolated test database. Never execute destructive tests against development or production databases.
+
+Run tests, linting, TypeScript type checks, and production builds after completing major modules.
+
+## 26. Seed data and demo accounts
+
+Create realistic synthetic seed data for:
+
+- Multiple blood banks.
+- Multiple hospitals.
+- Donors.
+- Blood units.
+- Laboratory records.
+- Blood requests.
+- Donation camps.
+- Appointments.
+- Inventory movements.
+- Dashboard activity.
+- Notifications.
+
+Create local development demo accounts for every user role.
+
+Document demo credentials in the development setup guide or print generated credentials during local seeding.
+
+Do not enable demo credentials or synthetic seed accounts in production.
+
+## 27. Development execution phases
+
+Follow this implementation order.
+
+### Phase 1: Foundation
+
+- Inspect the current workspace.
+- Initialize Git safely.
+- Create the project structure.
+- Configure frontend and backend.
+- Configure Docker and MySQL.
+- Configure Prisma.
+- Set up environment validation.
+- Establish database migrations.
+- Configure logging and error handling.
+- Verify frontend, backend, and database connectivity.
+
+### Phase 2: Authentication
+
+- Database user models.
+- Login and registration.
+- Reusable password visibility component.
+- Email verification.
+- Password reset.
+- Role-based access control.
+- Organization verification and isolation.
+
+### Phase 3: Core business modules
+
+- Organization management.
+- Donor management.
+- Appointment management.
+- Blood collection.
+- Laboratory management.
+- Blood inventory.
+- Blood request management.
+- Reservation and authorized distribution workflows.
+
+### Phase 4: Frontend and dashboards
+
+- Public landing page.
+- Role-specific dashboards.
+- Navigation and layouts.
+- Donor portal.
+- Hospital portal.
+- Blood bank portal.
+- Laboratory portal.
+- Super admin portal.
+- Responsive design.
+
+Create functional frontend screens alongside each backend module where practical, so workflows can be tested incrementally.
+
+### Phase 5: Supporting features
+
+- Emergency blood finder.
+- Maps.
+- Donation camps.
+- Notifications.
+- Reporting.
+- Real-time inventory updates.
+- QR code scanning.
+
+### Phase 6: Advanced features
+
+- Inter-bank transfers.
+- Recall management.
+- Cold-chain records.
+- Demand forecasting.
+- Multilingual support.
+- PWA readiness.
+
+### Phase 7: Final verification
+
+- Security review.
+- Integration testing.
+- End-to-end testing.
+- Database consistency verification.
+- Docker startup verification.
+- Responsive UI testing.
+- Production build.
+- CI/CD configuration.
+- Documentation.
+- Final cleanup.
+
+## 28. Documentation requirements
+
+Create a comprehensive README containing:
+
+- Project overview.
+- Features.
+- Architecture.
+- Technology stack.
+- Prerequisites.
+- Windows installation instructions.
+- Environment variable configuration.
+- Docker setup.
+- Database migration commands.
+- Seed data commands.
+- Frontend and backend startup commands.
+- MySQL Workbench connection instructions.
+- API documentation URL.
+- Demo account information.
+- Testing instructions.
+- Troubleshooting guide.
+- Known limitations.
+
+Maintain PROGRESS.md with completed features, active tasks, pending tasks, important architectural decisions, and known issues.
+
+Create AGENTS.md containing project conventions and instructions for future AI coding sessions.
+
+Do not mark any feature as completed until it is implemented and appropriately verified.
+
+## 29. Clinical and regulatory boundaries
+
+The initial application is an educational and demonstration platform using synthetic data.
+
+Do not claim the system is clinically validated, certified, or compliant with all applicable regulations.
+
+Do not implement autonomous:
+
+- Donor medical eligibility decisions.
+- Blood compatibility decisions.
+- Laboratory clearance decisions.
+- Transfusion recommendations.
+- Clinical release approvals.
+
+Instead, record and enforce decisions made by authorized, qualified professionals.
+
+Before any real-world deployment, the application requires clinical validation, regulatory review, privacy review, security assessment, and configuration of approved operating procedures.
+
+## 30. Mandatory development instructions
+
+You are responsible for implementing the application, not merely providing code snippets or a theoretical explanation.
+
+- Inspect the workspace before starting.
+- Create the required folders and files directly.
+- Install required dependencies.
+- Execute terminal commands when necessary.
+- Never overwrite unrelated user files.
+- Do not ask me to manually create files that you can create yourself.
+- Do not hardcode secrets.
+- Do not use fake API responses for completed features.
+- Do not leave core workflows as TODO comments.
+- Do not build disconnected frontend pages.
+- Do not introduce unnecessary dependencies.
+- Resolve errors at their root cause.
+- Do not suppress TypeScript errors to make builds pass.
+- Do not disable security checks to make features work.
+- Do not claim tests have passed unless they were actually executed.
+- Do not push code to a remote repository without my permission.
+- Document decisions made without explicit instructions.
+- Ask me only when blocked by missing information, credentials, permissions, or a decision that materially changes the project.
+
+Before implementing, prepare a concise technical plan and record it in PROGRESS.md.
+
+Then begin implementation immediately, starting with Phase 1.
+
+Implement the project incrementally, verify each phase, and continue to subsequent phases without unnecessary interruptions.
+
+If the work cannot be completed within one coding session, preserve the current working state and provide clear continuation instructions in PROGRESS.md.
+
+## 31. Final acceptance criteria
+
+The application is considered complete when:
+
+- Docker services start correctly.
+- MySQL database connectivity works.
+- Database migrations execute successfully.
+- All user roles have functional dashboards.
+- Authentication and registration work correctly.
+- Password visibility toggles work everywhere.
+- Authorization and organization isolation are enforced.
+- Donor and appointment workflows work.
+- Blood collection and screening are traceable.
+- Inventory reservations are concurrency-safe.
+- Blood request and distribution workflows work.
+- Emergency blood search works.
+- Donation camps work.
+- Notifications work.
+- QR code tracking works.
+- Dashboard statistics come from database records.
+- Responsive layouts work on desktop and mobile.
+- Critical security and inventory tests pass.
+- Frontend and backend builds pass.
+- Setup instructions are complete.
+- Any incomplete optional features or unavailable external integrations are clearly documented.
+
+Start building the BBMS application now in the current workspace. Prioritize correctness, security, functionality, maintainability, and professional user experience over unnecessary complexity.

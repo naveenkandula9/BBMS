@@ -1,0 +1,769 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model SystemSetting {
+  key       String   @id @db.VarChar(100)
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+enum Role {
+  SUPER_ADMIN
+  BLOOD_BANK_ADMIN
+  LAB_TECHNICIAN
+  HOSPITAL_STAFF
+  DONOR
+  PATIENT
+}
+
+enum OrganizationKind {
+  BLOOD_BANK
+  HOSPITAL
+}
+
+enum VerificationStatus {
+  PENDING
+  VERIFIED
+  SUSPENDED
+}
+
+enum Permission {
+  DONOR_SCREEN
+  LAB_RESULTS
+  CLINICAL_RELEASE
+  CLINICAL_ISSUE
+}
+
+enum TokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+model User {
+  id                     String                  @id @default(uuid()) @db.Char(36)
+  name                   String                  @db.VarChar(120)
+  email                  String                  @unique @db.VarChar(254)
+  phone                  String                  @db.VarChar(32)
+  passwordHash           String                  @db.VarChar(255)
+  role                   Role                    @default(PATIENT)
+  emailVerifiedAt        DateTime?
+  suspendedAt            DateTime?
+  consentedAt            DateTime
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  memberships            Membership[]
+  sessions               Session[]
+  actionTokens           ActionToken[]
+  auditEntries           AuditLog[]
+  donor                  DonorProfile?
+  submittedRequests      BloodRequest[]
+  enquiries              PublicEnquiry[]
+  notifications          Notification[]
+  notificationPreference NotificationPreference?
+}
+
+model Organization {
+  qualityControls     QualityControlRecord[]
+  crossmatchRecords   CrossmatchRecord[]
+  id                  String                 @id @default(uuid()) @db.Char(36)
+  kind                OrganizationKind
+  name                String                 @db.VarChar(140)
+  license             String                 @db.VarChar(100)
+  address             String                 @db.VarChar(280)
+  city                String                 @db.VarChar(100)
+  phone               String                 @db.VarChar(32)
+  latitude            Decimal?               @db.Decimal(9, 6)
+  longitude           Decimal?               @db.Decimal(9, 6)
+  openingHours        String?                @db.VarChar(150)
+  status              VerificationStatus     @default(PENDING)
+  verifiedAt          DateTime?
+  createdAt           DateTime               @default(now())
+  updatedAt           DateTime               @updatedAt
+  memberships         Membership[]
+  auditEntries        AuditLog[]
+  appointmentSlots    AppointmentSlot[]
+  donations           Donation[]
+  inventory           BloodUnit[]
+  sentRequests        BloodRequest[]         @relation("HospitalRequests")
+  receivedRequests    BloodRequest[]         @relation("BankRequests")
+  camps               DonationCamp[]
+  enquiries           PublicEnquiry[]
+  outboundTransfers   BloodTransfer[]        @relation("OutboundTransfers")
+  inboundTransfers    BloodTransfer[]        @relation("InboundTransfers")
+  coldChainLimits     ColdChainLimit[]
+  temperatureReadings TemperatureReading[]
+
+  @@unique([kind, license])
+  @@index([kind, status, city])
+}
+
+model Membership {
+  id             String                 @id @default(uuid()) @db.Char(36)
+  userId         String                 @db.Char(36)
+  organizationId String                 @db.Char(36)
+  role           Role
+  suspendedAt    DateTime?
+  createdAt      DateTime               @default(now())
+  user           User                   @relation(fields: [userId], references: [id])
+  organization   Organization           @relation(fields: [organizationId], references: [id])
+  grants         MembershipPermission[]
+
+  @@unique([userId, organizationId])
+  @@index([organizationId, role])
+}
+
+model MembershipPermission {
+  membershipId String     @db.Char(36)
+  permission   Permission
+  grantedAt    DateTime   @default(now())
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, permission])
+}
+
+model Session {
+  id        String         @id @default(uuid()) @db.Char(36)
+  userId    String         @db.Char(36)
+  createdAt DateTime       @default(now())
+  expiresAt DateTime
+  revokedAt DateTime?
+  remember  Boolean        @default(false)
+  user      User           @relation(fields: [userId], references: [id])
+  tokens    RefreshToken[]
+
+  @@index([userId, revokedAt, expiresAt])
+}
+
+model RefreshToken {
+  digest    String    @id @db.Char(64)
+  sessionId String    @db.Char(36)
+  issuedAt  DateTime  @default(now())
+  usedAt    DateTime?
+  session   Session   @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model ActionToken {
+  digest    String       @id @db.Char(64)
+  userId    String       @db.Char(36)
+  purpose   TokenPurpose
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, purpose, usedAt])
+}
+
+model AuditLog {
+  id             String        @id @default(uuid()) @db.Char(36)
+  actorId        String?       @db.Char(36)
+  organizationId String?       @db.Char(36)
+  action         String        @db.VarChar(80)
+  entityType     String        @db.VarChar(60)
+  entityId       String?       @db.VarChar(100)
+  requestId      String        @db.VarChar(64)
+  metadata       Json?
+  createdAt      DateTime      @default(now())
+  actor          User?         @relation(fields: [actorId], references: [id])
+  organization   Organization? @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, createdAt, id])
+  @@index([actorId, createdAt])
+}
+
+enum BloodGroup {
+  A_POS
+  A_NEG
+  B_POS
+  B_NEG
+  AB_POS
+  AB_NEG
+  O_POS
+  O_NEG
+}
+
+enum Component {
+  WHOLE_BLOOD
+  RED_CELLS
+  PLASMA
+  PLATELETS
+  CRYOPRECIPITATE
+}
+
+enum AppointmentStatus {
+  BOOKED
+  CANCELLED
+  COMPLETED
+}
+
+enum AssessmentOutcome {
+  ELIGIBLE
+  TEMPORARILY_DEFERRED
+  PERMANENTLY_DEFERRED
+}
+
+enum UnitStatus {
+  QUARANTINED
+  UNDER_TESTING
+  AVAILABLE
+  RESERVED
+  ISSUED
+  IN_TRANSIT
+  RETURNED
+  RECALLED
+  EXPIRED
+  DISCARDED
+}
+
+enum LabOutcome {
+  CLEARED
+  REJECTED
+}
+
+enum ClinicalAction {
+  RELEASE
+  ISSUE
+}
+
+enum RequestStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  PARTIALLY_RESERVED
+  RESERVED
+  PARTIALLY_FULFILLED
+  DISPATCHED
+  FULFILLED
+  REJECTED
+  CANCELLED
+}
+
+enum RequestPriority {
+  ROUTINE
+  URGENT
+  EMERGENCY
+}
+
+enum ReservationStatus {
+  ACTIVE
+  RELEASED
+  DISPATCHED
+  RECEIVED
+}
+
+model DonorProfile {
+  id                    String                    @id @default(uuid()) @db.Char(36)
+  userId                String                    @unique @db.Char(36)
+  bloodGroup            BloodGroup?
+  address               String?                   @db.VarChar(280)
+  city                  String?                   @db.VarChar(100)
+  available             Boolean                   @default(false)
+  contactAllowed        Boolean                   @default(false)
+  createdAt             DateTime                  @default(now())
+  updatedAt             DateTime                  @updatedAt
+  user                  User                      @relation(fields: [userId], references: [id])
+  appointments          Appointment[]
+  donations             Donation[]
+  consents              DonorConsent[]
+  camps                 CampRegistration[]
+  rareClassifications   RareDonorClassification[]
+  duplicateReviewsLeft  DonorDuplicateReview[]    @relation("DuplicateLeft")
+  duplicateReviewsRight DonorDuplicateReview[]    @relation("DuplicateRight")
+}
+
+model RareDonorClassification {
+  sequence       Int          @unique @default(autoincrement())
+  id             String       @id @default(uuid()) @db.Char(36)
+  donorId        String       @db.Char(36)
+  organizationId String       @db.Char(36)
+  classification String       @db.VarChar(120)
+  reference      String       @db.VarChar(120)
+  active         Boolean
+  recordedBy     String       @db.Char(36)
+  recordedAt     DateTime     @default(now())
+  donor          DonorProfile @relation(fields: [donorId], references: [id])
+
+  @@index([organizationId, donorId, recordedAt])
+}
+
+model DonorDuplicateReview {
+  sequence       Int          @unique @default(autoincrement())
+  id             String       @id @default(uuid()) @db.Char(36)
+  organizationId String       @db.Char(36)
+  donorLeftId    String       @db.Char(36)
+  donorRightId   String       @db.Char(36)
+  decision       String       @db.VarChar(32)
+  reason         String       @db.VarChar(240)
+  reviewedBy     String       @db.Char(36)
+  reviewedAt     DateTime     @default(now())
+  donorLeft      DonorProfile @relation("DuplicateLeft", fields: [donorLeftId], references: [id])
+  donorRight     DonorProfile @relation("DuplicateRight", fields: [donorRightId], references: [id])
+
+  @@index([organizationId, donorLeftId, donorRightId, reviewedAt])
+}
+
+model DonorConsent {
+  id             String       @id @default(uuid()) @db.Char(36)
+  donorId        String       @db.Char(36)
+  contactAllowed Boolean
+  recordedAt     DateTime     @default(now())
+  donor          DonorProfile @relation(fields: [donorId], references: [id])
+
+  @@index([donorId, recordedAt])
+}
+
+model AppointmentSlot {
+  id             String        @id @default(uuid()) @db.Char(36)
+  organizationId String        @db.Char(36)
+  campId         String?       @unique @db.Char(36)
+  startsAt       DateTime
+  endsAt         DateTime
+  capacity       Int
+  booked         Int           @default(0)
+  cancelledAt    DateTime?
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+  appointments   Appointment[]
+  camp           DonationCamp? @relation(fields: [campId], references: [id])
+
+  @@unique([organizationId, startsAt])
+  @@index([organizationId, cancelledAt, startsAt])
+}
+
+model Appointment {
+  id         String            @id @default(uuid()) @db.Char(36)
+  donorId    String            @db.Char(36)
+  slotId     String            @db.Char(36)
+  status     AppointmentStatus @default(BOOKED)
+  createdAt  DateTime          @default(now())
+  updatedAt  DateTime          @updatedAt
+  donor      DonorProfile      @relation(fields: [donorId], references: [id])
+  slot       AppointmentSlot   @relation(fields: [slotId], references: [id])
+  screenings DonorScreening[]
+  donation   Donation?
+
+  @@unique([donorId, slotId])
+  @@index([slotId, status])
+}
+
+model DonorScreening {
+  id            String            @id @default(uuid()) @db.Char(36)
+  appointmentId String            @db.Char(36)
+  actorId       String            @db.Char(36)
+  outcome       AssessmentOutcome
+  reason        String            @db.VarChar(500)
+  deferredUntil DateTime?
+  createdAt     DateTime          @default(now())
+  appointment   Appointment       @relation(fields: [appointmentId], references: [id])
+  donation      Donation?
+
+  @@index([appointmentId, createdAt])
+}
+
+model Donation {
+  id             String         @id @default(uuid()) @db.Char(36)
+  collectionCode String         @unique @db.VarChar(32)
+  organizationId String         @db.Char(36)
+  donorId        String         @db.Char(36)
+  appointmentId  String         @unique @db.Char(36)
+  screeningId    String         @unique @db.Char(36)
+  collectedAt    DateTime
+  location       String         @db.VarChar(140)
+  recordedBy     String         @db.Char(36)
+  createdAt      DateTime       @default(now())
+  organization   Organization   @relation(fields: [organizationId], references: [id])
+  donor          DonorProfile   @relation(fields: [donorId], references: [id])
+  appointment    Appointment    @relation(fields: [appointmentId], references: [id])
+  screening      DonorScreening @relation(fields: [screeningId], references: [id])
+  units          BloodUnit[]
+
+  @@index([organizationId, collectedAt])
+  @@index([donorId, collectedAt])
+}
+
+model BloodUnit {
+  qualityControls      QualityControlRecord[]
+  id                   String                  @id @default(uuid()) @db.Char(36)
+  code                 String                  @unique @db.VarChar(32)
+  donationId           String                  @db.Char(36)
+  organizationId       String                  @db.Char(36)
+  parentUnitId         String?                 @db.Char(36)
+  component            Component
+  bloodGroup           BloodGroup?
+  status               UnitStatus              @default(QUARANTINED)
+  expiresAt            DateTime?
+  storageLocation      String                  @db.VarChar(140)
+  releasedAt           DateTime?
+  version              Int                     @default(0)
+  createdAt            DateTime                @default(now())
+  updatedAt            DateTime                @updatedAt
+  donation             Donation                @relation(fields: [donationId], references: [id])
+  organization         Organization            @relation(fields: [organizationId], references: [id])
+  parent               BloodUnit?              @relation("ComponentSource", fields: [parentUnitId], references: [id])
+  components           BloodUnit[]             @relation("ComponentSource")
+  labResults           LabResult[]
+  authorizations       ClinicalAuthorization[]
+  movements            InventoryMovement[]
+  reservations         BloodReservation[]
+  transfers            BloodTransfer[]
+  recalls              BloodRecall[]
+  reconciliationChecks InventoryCheck[]
+
+  @@index([organizationId, status, bloodGroup, component, expiresAt])
+  @@index([status, expiresAt])
+}
+
+enum InventoryCheckStatus {
+  VERIFIED
+  ADJUSTMENT_REQUESTED
+  APPROVED
+  REJECTED
+}
+
+model InventoryCheck {
+  id              String               @id @default(uuid()) @db.Char(36)
+  organizationId  String               @db.Char(36)
+  unitId          String               @db.Char(36)
+  observedPresent Boolean
+  recordedStatus  UnitStatus
+  recordedVersion Int
+  status          InventoryCheckStatus
+  reason          String               @db.VarChar(240)
+  requestedBy     String               @db.Char(36)
+  reviewedBy      String?              @db.Char(36)
+  reviewedAt      DateTime?
+  reviewReason    String?              @db.VarChar(240)
+  createdAt       DateTime             @default(now())
+  unit            BloodUnit            @relation(fields: [unitId], references: [id])
+
+  @@index([organizationId, status, createdAt])
+  @@index([unitId, createdAt])
+}
+
+model LabResult {
+  id             String                  @id @default(uuid()) @db.Char(36)
+  unitId         String                  @db.Char(36)
+  actorId        String                  @db.Char(36)
+  organizationId String?                 @db.Char(36)
+  bloodGroup     BloodGroup
+  outcome        LabOutcome
+  reference      String                  @db.VarChar(120)
+  notes          String?                 @db.VarChar(500)
+  createdAt      DateTime                @default(now())
+  unit           BloodUnit               @relation(fields: [unitId], references: [id])
+  authorizations ClinicalAuthorization[]
+
+  @@index([unitId, createdAt, id])
+}
+
+model ClinicalAuthorization {
+  crossmatchId  String?           @db.Char(36)
+  crossmatch    CrossmatchRecord? @relation(fields: [crossmatchId], references: [id])
+  id            String            @id @default(uuid()) @db.Char(36)
+  unitId        String            @db.Char(36)
+  labResultId   String?           @db.Char(36)
+  reservationId String?           @unique @db.Char(36)
+  actorId       String            @db.Char(36)
+  action        ClinicalAction
+  reference     String            @db.VarChar(120)
+  createdAt     DateTime          @default(now())
+  unit          BloodUnit         @relation(fields: [unitId], references: [id])
+  labResult     LabResult?        @relation(fields: [labResultId], references: [id])
+  reservation   BloodReservation? @relation(fields: [reservationId], references: [id])
+
+  @@index([unitId, action])
+}
+
+model InventoryMovement {
+  id             String      @id @default(uuid()) @db.Char(36)
+  unitId         String      @db.Char(36)
+  organizationId String      @db.Char(36)
+  actorId        String?     @db.Char(36)
+  fromStatus     UnitStatus?
+  toStatus       UnitStatus
+  reason         String      @db.VarChar(240)
+  createdAt      DateTime    @default(now())
+  unit           BloodUnit   @relation(fields: [unitId], references: [id])
+
+  @@index([unitId, createdAt])
+  @@index([organizationId, createdAt])
+}
+
+model BloodRequest {
+  id           String             @id @default(uuid()) @db.Char(36)
+  reference    String             @unique @db.VarChar(32)
+  bankId       String             @db.Char(36)
+  hospitalId   String             @db.Char(36)
+  submittedBy  String             @db.Char(36)
+  patientRef   String             @db.VarChar(100)
+  bloodGroup   BloodGroup
+  component    Component
+  quantity     Int
+  priority     RequestPriority    @default(ROUTINE)
+  requiredAt   DateTime
+  notes        String?            @db.VarChar(500)
+  status       RequestStatus      @default(PENDING)
+  version      Int                @default(0)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  bank         Organization       @relation("BankRequests", fields: [bankId], references: [id])
+  hospital     Organization       @relation("HospitalRequests", fields: [hospitalId], references: [id])
+  author       User               @relation(fields: [submittedBy], references: [id])
+  reservations BloodReservation[]
+
+  @@index([bankId, status, priority, createdAt])
+  @@index([hospitalId, status, createdAt])
+}
+
+model BloodReservation {
+  crossmatches  CrossmatchRecord[]
+  id            String                 @id @default(uuid()) @db.Char(36)
+  requestId     String                 @db.Char(36)
+  unitId        String                 @db.Char(36)
+  status        ReservationStatus      @default(ACTIVE)
+  expiresAt     DateTime
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  request       BloodRequest           @relation(fields: [requestId], references: [id])
+  unit          BloodUnit              @relation(fields: [unitId], references: [id])
+  authorization ClinicalAuthorization?
+  return        BloodReturn?
+
+  @@index([requestId, status])
+  @@index([unitId])
+  @@index([status, expiresAt])
+}
+
+enum LabReviewOutcome {
+  ACCEPTED
+  REJECTED
+}
+
+model QualityControlRecord {
+  id             String           @id @default(uuid()) @db.Char(36)
+  unitId         String           @db.Char(36)
+  organizationId String           @db.Char(36)
+  recordedBy     String           @db.Char(36)
+  sequence       Int
+  checkName      String           @db.VarChar(120)
+  outcome        LabReviewOutcome
+  reference      String           @db.VarChar(120)
+  notes          String?          @db.VarChar(500)
+  createdAt      DateTime         @default(now())
+  unit           BloodUnit        @relation(fields: [unitId], references: [id])
+  organization   Organization     @relation(fields: [organizationId], references: [id])
+
+  @@unique([unitId, sequence])
+  @@index([organizationId, unitId, sequence])
+}
+
+model CrossmatchRecord {
+  id             String                  @id @default(uuid()) @db.Char(36)
+  reservationId  String                  @db.Char(36)
+  organizationId String                  @db.Char(36)
+  recordedBy     String                  @db.Char(36)
+  sequence       Int
+  outcome        LabReviewOutcome
+  reference      String                  @db.VarChar(120)
+  notes          String?                 @db.VarChar(500)
+  createdAt      DateTime                @default(now())
+  reservation    BloodReservation        @relation(fields: [reservationId], references: [id])
+  organization   Organization            @relation(fields: [organizationId], references: [id])
+  authorizations ClinicalAuthorization[]
+
+  @@unique([reservationId, sequence])
+  @@index([organizationId, reservationId, sequence])
+}
+
+enum EnquiryStatus {
+  OPEN
+  RESPONDED
+  CLOSED
+}
+
+enum JobStatus {
+  WAITING
+  PROCESSING
+  SENT
+  FAILED
+}
+
+model PublicEnquiry {
+  id             String        @id @default(uuid()) @db.Char(36)
+  userId         String        @db.Char(36)
+  organizationId String        @db.Char(36)
+  bloodGroup     BloodGroup
+  component      Component
+  urgent         Boolean       @default(false)
+  status         EnquiryStatus @default(OPEN)
+  response       String?       @db.VarChar(500)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  user           User          @relation(fields: [userId], references: [id])
+  organization   Organization  @relation(fields: [organizationId], references: [id])
+
+  @@index([organizationId, status, createdAt])
+  @@index([userId, createdAt])
+}
+
+model DonationCamp {
+  id             String             @id @default(uuid()) @db.Char(36)
+  organizationId String             @db.Char(36)
+  name           String             @db.VarChar(140)
+  organizer      String             @db.VarChar(140)
+  venue          String             @db.VarChar(200)
+  city           String             @db.VarChar(100)
+  startsAt       DateTime
+  endsAt         DateTime
+  capacity       Int
+  booked         Int                @default(0)
+  cancelledAt    DateTime?
+  createdAt      DateTime           @default(now())
+  organization   Organization       @relation(fields: [organizationId], references: [id])
+  registrations  CampRegistration[]
+  slot           AppointmentSlot?
+
+  @@index([organizationId, startsAt])
+  @@index([cancelledAt, startsAt])
+}
+
+model CampRegistration {
+  campId       String       @db.Char(36)
+  donorId      String       @db.Char(36)
+  attendedAt   DateTime?
+  cancelledAt  DateTime?
+  registeredAt DateTime     @default(now())
+  camp         DonationCamp @relation(fields: [campId], references: [id])
+  donor        DonorProfile @relation(fields: [donorId], references: [id])
+
+  @@id([campId, donorId])
+  @@index([donorId, registeredAt])
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Char(36)
+  userId    String           @db.Char(36)
+  eventKey  String           @db.VarChar(150)
+  title     String           @db.VarChar(140)
+  message   String           @db.VarChar(240)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id])
+  job       NotificationJob?
+
+  @@unique([userId, eventKey])
+  @@index([userId, readAt, createdAt])
+}
+
+model NotificationPreference {
+  userId    String   @id @db.Char(36)
+  email     Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model NotificationJob {
+  notificationId String       @id @db.Char(36)
+  status         JobStatus    @default(WAITING)
+  dueAt          DateTime     @default(now())
+  leasedUntil    DateTime?
+  leaseId        String?      @db.Char(36)
+  attempts       Int          @default(0)
+  failedAt       DateTime?
+  notification   Notification @relation(fields: [notificationId], references: [id])
+
+  @@index([status, dueAt])
+  @@index([status, leasedUntil])
+}
+
+enum TransferStatus {
+  REQUESTED
+  RESERVED
+  IN_TRANSIT
+  RECEIVED
+  REJECTED
+  RETURNED
+}
+
+enum ReturnStatus {
+  REQUESTED
+  APPROVED
+  RECEIVED
+  REJECTED
+}
+
+model BloodTransfer {
+  id        String         @id @default(uuid()) @db.Char(36)
+  reference String         @unique @db.VarChar(32)
+  unitId    String         @db.Char(36)
+  sourceId  String         @db.Char(36)
+  targetId  String         @db.Char(36)
+  status    TransferStatus @default(REQUESTED)
+  version   Int            @default(0)
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  unit      BloodUnit      @relation(fields: [unitId], references: [id])
+  source    Organization   @relation("OutboundTransfers", fields: [sourceId], references: [id])
+  target    Organization   @relation("InboundTransfers", fields: [targetId], references: [id])
+
+  @@index([sourceId, status, createdAt])
+  @@index([targetId, status, createdAt])
+}
+
+model BloodReturn {
+  id            String           @id @default(uuid()) @db.Char(36)
+  reservationId String           @unique @db.Char(36)
+  reason        String           @db.VarChar(240)
+  status        ReturnStatus     @default(REQUESTED)
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  reservation   BloodReservation @relation(fields: [reservationId], references: [id])
+}
+
+model BloodRecall {
+  id             String    @id @default(uuid()) @db.Char(36)
+  unitId         String    @unique @db.Char(36)
+  organizationId String    @db.Char(36)
+  actorId        String    @db.Char(36)
+  reason         String    @db.VarChar(240)
+  createdAt      DateTime  @default(now())
+  unit           BloodUnit @relation(fields: [unitId], references: [id])
+}
+
+model ColdChainLimit {
+  id             String               @id @default(uuid()) @db.Char(36)
+  organizationId String               @db.Char(36)
+  storage        String               @db.VarChar(140)
+  minimum        Decimal              @db.Decimal(7, 2)
+  maximum        Decimal              @db.Decimal(7, 2)
+  reference      String               @db.VarChar(120)
+  recordedBy     String               @db.Char(36)
+  createdAt      DateTime             @default(now())
+  organization   Organization         @relation(fields: [organizationId], references: [id])
+  readings       TemperatureReading[]
+
+  @@index([organizationId, storage, createdAt])
+}
+
+model TemperatureReading {
+  id             String          @id @default(uuid()) @db.Char(36)
+  organizationId String          @db.Char(36)
+  limitId        String?         @db.Char(36)
+  storage        String          @db.VarChar(140)
+  celsius        Decimal         @db.Decimal(7, 2)
+  excursion      Boolean?
+  recordedBy     String          @db.Char(36)
+  createdAt      DateTime        @default(now())
+  organization   Organization    @relation(fields: [organizationId], references: [id])
+  limit          ColdChainLimit? @relation(fields: [limitId], references: [id])
+
+  @@index([organizationId, storage, createdAt])
+}
